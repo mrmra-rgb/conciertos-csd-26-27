@@ -25,6 +25,8 @@
     --danger-bg:#fbe6e4;
     --caution:#9a6a00;
     --caution-bg:#faf0d9;
+    --minor:#c2570c;
+    --minor-bg:#fdebdc;
     --good:#2f7a4d;
     --good-bg:#e5f3ea;
     --shadow: 0 1px 2px rgba(20,18,14,.06), 0 8px 24px -12px rgba(20,18,14,.18);
@@ -44,6 +46,8 @@
       --danger-bg:#3a1c1b;
       --caution:#e0b23d;
       --caution-bg:#352c17;
+    --minor:#f08a4b;
+    --minor-bg:#3a2417;
       --good:#5fbf86;
       --good-bg:#1a3324;
       --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
@@ -63,6 +67,8 @@
     --danger-bg:#3a1c1b;
     --caution:#e0b23d;
     --caution-bg:#352c17;
+    --minor:#f08a4b;
+    --minor-bg:#3a2417;
     --good:#5fbf86;
     --good-bg:#1a3324;
     --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
@@ -282,6 +288,20 @@
   .cat-btn.grave.on{ border-color:var(--danger); background:var(--danger-bg); color:var(--danger); }
   .cat-btn.vagueria.on{ border-color:var(--caution); background:var(--caution-bg); color:var(--caution); }
   .cat-btn.positivo.on{ border-color:var(--good); background:var(--good-bg); color:var(--good); }
+  .cat-btn.leve.on{ border-color:var(--minor); background:var(--minor-bg); color:var(--minor); }
+  .count-chip.leve{ background:var(--minor-bg); color:var(--minor); }
+  .log-dot.leve{ background:var(--minor); }
+  .mini-count.leve{ background:var(--minor-bg); color:var(--minor); }
+  .logged-chip.leve{ background:var(--minor-bg); color:var(--minor); }
+  .alumno-pick.group-pick{ font-weight:600; }
+  .log-tag{ font-size:10.5px; font-family:"IBM Plex Mono",monospace; color:var(--muted); border:1px solid var(--line); border-radius:99px; padding:0 6px; }
+  .nota-wrap{ position:relative; margin-top:14px; }
+  .nota-wrap textarea{ margin-top:0; padding-right:54px; }
+  .mic-btn{ position:absolute; right:8px; top:8px; width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:var(--surface); color:var(--text); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
+  .mic-btn[hidden]{ display:none; }
+  .mic-btn.rec{ background:var(--danger); border-color:var(--danger); color:#fff; }
+  @media (prefers-reduced-motion:no-preference){ .mic-btn.rec{ animation:mic-pulse 1.2s ease-in-out infinite; } }
+  @keyframes mic-pulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(197,55,47,.45); } 50%{ box-shadow:0 0 0 7px rgba(197,55,47,0); } }
 
   textarea{
     width:100%; margin-top:14px; font-family:inherit; font-size:14px; color:var(--text);
@@ -582,6 +602,10 @@
         <input type="number" id="scoreGrave" step="0.25">
       </div>
       <div class="field">
+        <label for="scoreLeve">Fallo leve</label>
+        <input type="number" id="scoreLeve" step="0.25">
+      </div>
+      <div class="field">
         <label for="scoreVagueria">Actitud</label>
         <input type="number" id="scoreVagueria" step="0.25">
       </div>
@@ -665,14 +689,20 @@
     <div class="group-label">Fallo grave</div>
     <div class="btn-wrap" id="graveBtns"></div>
 
+    <div class="group-label">Fallo leve</div>
+    <div class="btn-wrap" id="leveBtns"></div>
+
     <div class="group-label">Actitud</div>
     <div class="btn-wrap" id="vagueriaBtns"></div>
 
     <div class="group-label">Destacado positivo</div>
     <div class="btn-wrap" id="positivoBtns"></div>
 
-    <textarea id="notaInput" placeholder="Nota opcional (ej. tardó 3 min en reaccionar al corte de señal) — escríbela antes de tocar la categoría"></textarea>
-    <p class="sheet-hint">Cada toque registra al instante y la nota se limpia sola. Puedes marcar varias seguidas, incluso cambiando de alumno arriba, sin cerrar la ficha.</p>
+    <div class="nota-wrap">
+      <textarea id="notaInput" placeholder="Nota opcional (ej. tardó 3 min en reaccionar al corte de señal) — escríbela o díctala antes de tocar la categoría"></textarea>
+      <button type="button" class="mic-btn" id="micBtn" title="Dictar la nota" aria-label="Dictar la nota" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></button>
+    </div>
+    <p class="sheet-hint">Cada toque registra al instante y la nota se limpia sola. Puedes marcar varias seguidas, incluso cambiando de alumno arriba, sin cerrar la ficha. Con "Grupo entero", la incidencia se apunta a cada alumno de ese puesto.</p>
 
     <div class="sheet-actions">
       <button class="btn primary" id="sheetCancel" type="button">Listo, cerrar</button>
@@ -847,8 +877,9 @@
   var ASSIGNMENTS = {"25": [[7, 2, 1, 0, 3, 5, 6, 4], [6, 0, 5, 7, 2, 3, 4, 1], [0, 4, 2, 7, 1, 6, 5, 3], [4, 1, 0, 5, 2, 3, 6, 7], [5, 6, 4, 0, 1, 7, 3, 2], [2, 6, 1, 3, 7, 0, 4, 5], [1, 5, 6, 2, 0, 7, 4, 3], [0, 3, 6, 5, 7, 4, 2, 1], [2, 3, 4, 6, 0, 5, 7, 1], [3, 0, 7, 6, 5, 1, 2, 4], [6, 2, 3, 1, 0, 4, 5, 7], [7, 3, 0, 1, 4, 6, 2, 5], [7, 0, 4, 5, 6, 2, 1, 3], [4, 7, 1, 2, 5, 6, 3, 0], [6, 5, 2, 3, 4, 1, 7, 0], [3, 7, 0, 4, 1, 2, 5, 6], [1, 4, 5, 3, 6, 7, 2, 0], [3, 1, 6, 7, 4, 5, 0, 2], [0, 7, 3, 4, 2, 1, 6, 5], [5, 6, 7, 4, 3, 2, 0, 1], [1, 2, 7, 5, 4, 0, 3, 6], [4, 5, 3, 6, 7, 0, 1, 2], [2, 4, 6, 0, 5, 3, 1, 7], [0, 1, 5, 2, 3, 4, 7, 6], [5, 7, 2, 1, 6, 3, 0, 4]], "26": [[3, 6, 0, 2, 5, 1, 7, 4], [0, 1, 4, 5, 6, 3, 7, 2], [6, 0, 1, 7, 2, 3, 5, 4], [4, 5, 6, 1, 7, 3, 2, 0], [0, 4, 3, 6, 2, 7, 1, 5], [5, 7, 3, 4, 0, 1, 2, 6], [5, 3, 0, 6, 7, 4, 1, 2], [3, 1, 7, 0, 2, 5, 4, 6], [7, 0, 5, 2, 6, 3, 4, 1], [3, 4, 6, 5, 1, 2, 0, 7], [6, 0, 7, 5, 3, 4, 2, 1], [1, 2, 3, 5, 7, 6, 4, 0], [2, 3, 6, 0, 4, 7, 5, 1], [0, 2, 5, 7, 1, 4, 3, 6], [1, 2, 4, 6, 3, 0, 5, 7], [4, 3, 7, 2, 1, 0, 6, 5], [1, 0, 6, 4, 5, 7, 3, 2], [1, 5, 0, 7, 4, 2, 6, 3], [2, 4, 5, 1, 0, 6, 7, 3], [7, 1, 2, 3, 5, 4, 6, 0], [7, 6, 1, 4, 3, 5, 0, 2], [0, 7, 1, 3, 4, 6, 2, 5], [6, 7, 4, 0, 5, 2, 1, 3], [5, 6, 2, 1, 4, 0, 3, 7], [4, 7, 2, 6, 0, 5, 3, 1], [2, 5, 7, 3, 6, 1, 0, 4]], "27": [[5, 0, 2, 6, 1, 7, 3, 4], [6, 4, 3, 1, 2, 0, 7, 5], [3, 5, 7, 4, 1, 2, 0, 6], [2, 0, 6, 5, 7, 1, 4, 3], [5, 6, 3, 7, 0, 4, 2, 1], [3, 2, 4, 0, 5, 7, 6, 1], [1, 5, 2, 0, 4, 6, 7, 3], [6, 3, 5, 0, 7, 2, 1, 4], [2, 3, 0, 1, 7, 4, 5, 6], [1, 3, 6, 4, 5, 7, 2, 0], [4, 0, 5, 1, 3, 6, 2, 7], [4, 3, 1, 7, 6, 5, 0, 2], [1, 7, 4, 6, 0, 2, 5, 3], [6, 2, 0, 3, 1, 5, 4, 7], [7, 6, 5, 2, 4, 0, 3, 1], [5, 7, 0, 4, 3, 1, 6, 2], [2, 4, 7, 6, 3, 5, 1, 0], [6, 1, 7, 2, 5, 4, 0, 3], [7, 5, 1, 3, 2, 4, 6, 0], [0, 4, 2, 3, 5, 1, 7, 6], [0, 1, 3, 5, 4, 2, 6, 7], [2, 7, 1, 4, 0, 6, 3, 5], [4, 7, 3, 2, 6, 1, 5, 0], [7, 4, 6, 0, 1, 3, 5, 2], [1, 6, 0, 5, 2, 3, 7, 4], [3, 1, 5, 6, 7, 0, 4, 2], [0, 2, 4, 7, 6, 3, 1, 5]], "28": [[7, 6, 2, 4, 1, 5, 3, 0], [3, 5, 6, 7, 4, 1, 0, 2], [1, 7, 2, 3, 6, 4, 0, 5], [5, 2, 7, 0, 4, 6, 3, 1], [0, 7, 5, 4, 2, 6, 1, 3], [6, 0, 4, 1, 7, 2, 3, 5], [5, 1, 2, 7, 6, 0, 4, 3], [0, 4, 1, 5, 6, 7, 3, 2], [0, 2, 4, 5, 3, 1, 6, 7], [2, 7, 0, 5, 1, 3, 4, 6], [7, 3, 1, 0, 4, 2, 5, 6], [4, 0, 1, 7, 3, 6, 5, 2], [1, 6, 3, 0, 5, 7, 4, 2], [4, 2, 6, 1, 7, 3, 5, 0], [3, 1, 0, 5, 7, 6, 2, 4], [3, 5, 4, 6, 2, 7, 1, 0], [4, 3, 0, 2, 6, 5, 1, 7], [1, 0, 5, 6, 4, 3, 2, 7], [6, 1, 3, 0, 2, 5, 7, 4], [7, 1, 6, 2, 0, 3, 4, 5], [2, 4, 3, 6, 7, 5, 0, 1], [6, 3, 5, 7, 0, 4, 2, 1], [1, 5, 7, 4, 3, 0, 2, 6], [5, 2, 0, 6, 1, 4, 7, 3], [0, 4, 6, 3, 5, 2, 7, 1], [2, 0, 7, 1, 5, 4, 6, 3], [2, 6, 7, 3, 0, 1, 5, 4], [3, 7, 1, 2, 5, 0, 6, 4]]};
 
   var CAT = {
-    grave: ["Abandonó el puesto","Fallo técnico no detectado a tiempo","Feedback / clipping severo","Fallo de coordinación con otro puesto","Riesgo de seguridad","Otro fallo grave"],
-    vagueria: ["Poca implicación","Desconectado / móvil","No sigue indicaciones","Otro"],
+    grave: ["Abandonó el puesto","Saturación en entradas","Mal procedimiento de encendido/apagado","Tiempo de montaje y configuración excesivo","Desorden escenario","Fallo de coordinación con otro puesto","Riesgo de seguridad","Otro fallo grave"],
+    leve: ["Routing","Patcheo","Fallo de configuración interna","Fallo procesado (EQ, dinámica, etc.)","Testear equipos","Otro fallo leve"],
+    vagueria: ["Poca implicación","Desconectado / móvil","No sigue indicaciones","Problemas de convivencia","Otro"],
     positivo: ["Iniciativa destacada","Resolvió bien un problema","Otro"]
   };
 
@@ -1077,7 +1108,7 @@
     concierto: 1,
     tab: "vivo",
     names: {},               // { "25": ["nombre1","nombre2",...] }
-    scoring: { grave: -1, vagueria: -0.5, positivo: 1 },
+    scoring: { grave: -1, leve: -0.5, vagueria: -0.5, positivo: 1 },
     confirmedIncidents: [],  // synced from db (or stays empty if db unavailable)
     pendingLocal: [],        // shown instantly on this device, before/without db confirmation
     incidents: [],           // merged view actually rendered (pendingLocal + confirmedIncidents)
@@ -1183,6 +1214,7 @@
           var d = snap.data();
           state.scoring = {
             grave: typeof d.grave === "number" ? d.grave : state.scoring.grave,
+            leve: typeof d.leve === "number" ? d.leve : state.scoring.leve,
             vagueria: typeof d.vagueria === "number" ? d.vagueria : state.scoring.vagueria,
             positivo: typeof d.positivo === "number" ? d.positivo : state.scoring.positivo
           };
@@ -1225,7 +1257,7 @@
   // Always shows up instantly on THIS device (pendingLocal), independent of whether
   // the db write ever confirms — a slow/failed/unavailable cloud save must never make
   // an incidence look like it didn't register.
-  function addIncident(rec, who){
+  function addIncident(rec, who, silent){
     rec.tsMillis = Date.now();
     rec.ts = new Date(rec.tsMillis).toISOString();
     rec.clientId = "c" + rec.tsMillis + "_" + Math.random().toString(36).slice(2, 8);
@@ -1239,12 +1271,12 @@
 
     if (state.db){
       state.db.collection(wsPath("incidents")).add(rec).then(function(){
-        toast("Guardado en la nube — " + who);
+        if (!silent) toast("Guardado en la nube — " + who);
       }).catch(function(err){
         toast("Guardado solo en este dispositivo — no llegó a la nube (" + (err && err.code ? err.code : "error") + ")");
       });
     } else {
-      toast("Guardado solo en este dispositivo (sin conexión de guardado) — " + who);
+      if (!silent) toast("Guardado solo en este dispositivo (sin conexión de guardado) — " + who);
     }
   }
 
@@ -1276,7 +1308,7 @@
   }
 
   function scoreFor(c){
-    return c.grave * state.scoring.grave + c.vagueria * state.scoring.vagueria + c.positivo * state.scoring.positivo;
+    return c.grave * state.scoring.grave + (c.leve || 0) * state.scoring.leve + c.vagueria * state.scoring.vagueria + c.positivo * state.scoring.positivo;
   }
 
   function fmtScore(n){
@@ -1351,7 +1383,7 @@
   }
 
   function countsFor(list){
-    var c = { grave:0, vagueria:0, positivo:0 };
+    var c = { grave:0, leve:0, vagueria:0, positivo:0 };
     list.forEach(function(i){ if (c[i.tipo] !== undefined) c[i.tipo]++; });
     return c;
   }
@@ -1360,6 +1392,7 @@
     var c = countsFor(list);
     el.innerHTML =
       '<span class="count-chip grave">' + c.grave + ' graves</span>' +
+      '<span class="count-chip leve">' + c.leve + ' leves</span>' +
       '<span class="count-chip vagueria">' + c.vagueria + ' actitud</span>' +
       '<span class="count-chip positivo">' + c.positivo + ' destacados</span>';
   }
@@ -1373,7 +1406,7 @@
         '<div class="card-head"><div class="name">' + escapeHtml(name) + '</div>' +
         '<div class="size-badge' + (big ? ' big' : '') + '">' + members.length + '</div></div>' +
         '<div class="chips">' + chipsHtml + '</div>' +
-        '<button class="puesto-btn" data-puesto-only="' + puesto + '">+ incidencia de puesto (sin alumno)</button>' +
+        '<button class="puesto-btn" data-puesto-only="' + puesto + '">+ incidencia para todo el grupo</button>' +
       '</div>'
     );
   }
@@ -1434,6 +1467,7 @@
           '<div class="log-top"><span class="log-time mono">' + fmtTime(item.tsMillis) + '</span>' +
           (opts.showWho === false ? '' : '<span class="log-who">' + escapeHtml(who) + '</span>') +
           '<span class="log-puesto">' + escapeHtml(puestoLabel) + concLabel + '</span>' +
+          (item.grupo ? '<span class="log-tag">grupo</span>' : '') +
           (item.pending ? '<span class="log-pending">sincronizando…</span>' : '') + '</div>' +
           '<div class="log-cat">' + escapeHtml(item.categoria) + '</div>' +
           (item.nota ? '<div class="log-note">' + escapeHtml(item.nota) + '</div>' : '') +
@@ -1464,6 +1498,7 @@
     var c = countsFor(g.items);
     var tally =
       (c.grave ? '<span class="mini-count grave">' + c.grave + ' graves</span>' : '') +
+      (c.leve ? '<span class="mini-count leve">' + c.leve + ' leves</span>' : '') +
       (c.vagueria ? '<span class="mini-count vagueria">' + c.vagueria + ' actitud</span>' : '') +
       (c.positivo ? '<span class="mini-count positivo">' + c.positivo + ' destacados</span>' : '');
     return (
@@ -1494,7 +1529,7 @@
     var assignHist = getAssignment(state.scenario);
     var n = assignHist ? assignHist.length : 0;
     var per = {};
-    for (var idx=0; idx<n; idx++) per[idx] = { grave:0, vagueria:0, positivo:0 };
+    for (var idx=0; idx<n; idx++) per[idx] = { grave:0, leve:0, vagueria:0, positivo:0 };
     filtered.forEach(function(i){
       if (i.alumno !== null && i.alumno !== undefined && per[i.alumno]) per[i.alumno][i.tipo]++;
     });
@@ -1507,15 +1542,16 @@
       var scoreClass = score > 0 ? "score-pos" : (score < 0 ? "score-neg" : "score-zero");
       rows += '<tr class="' + flag.trim() + '"><td>' + escapeHtml(studentLabel(state.scenario, j)) + '</td>' +
         '<td class="num grave-c">' + c.grave + '</td>' +
+        '<td class="num">' + c.leve + '</td>' +
         '<td class="num">' + c.vagueria + '</td>' +
         '<td class="num">' + c.positivo + '</td>' +
         '<td class="num ' + scoreClass + '">' + fmtScore(score) + '</td></tr>';
     }
     document.getElementById("scoringCaption").textContent =
-      "Fallo grave " + fmtScore(state.scoring.grave) + " · Actitud " + fmtScore(state.scoring.vagueria) +
+      "Fallo grave " + fmtScore(state.scoring.grave) + " · Fallo leve " + fmtScore(state.scoring.leve) + " · Actitud " + fmtScore(state.scoring.vagueria) +
       " · Destacado " + fmtScore(state.scoring.positivo) + " por incidencia — ajústalo en \"Puntuación\".";
     document.getElementById("summaryTable").innerHTML =
-      '<thead><tr><th>Alumno</th><th>Graves</th><th>Actitud</th><th>Destacados</th><th>Puntos</th></tr></thead><tbody>' + rows + '</tbody>';
+      '<thead><tr><th>Alumno</th><th>Graves</th><th>Leves</th><th>Actitud</th><th>Destacados</th><th>Puntos</th></tr></thead><tbody>' + rows + '</tbody>';
 
     var histLog = document.getElementById("histLog");
     if (!filtered.length){ histLog.innerHTML = '<div class="log-empty">No hay incidencias para este filtro.</div>'; return; }
@@ -1652,6 +1688,7 @@
   // ---------- Scoring panel ----------
   function syncScoringInputs(){
     document.getElementById("scoreGrave").value = state.scoring.grave;
+    document.getElementById("scoreLeve").value = state.scoring.leve;
     document.getElementById("scoreVagueria").value = state.scoring.vagueria;
     document.getElementById("scorePositivo").value = state.scoring.positivo;
   }
@@ -1665,10 +1702,12 @@
   });
   document.getElementById("scoringSave").addEventListener("click", function(){
     var g = parseFloat(document.getElementById("scoreGrave").value);
+    var l = parseFloat(document.getElementById("scoreLeve").value);
     var v = parseFloat(document.getElementById("scoreVagueria").value);
     var p = parseFloat(document.getElementById("scorePositivo").value);
     saveScoring({
       grave: isNaN(g) ? state.scoring.grave : g,
+      leve: isNaN(l) ? state.scoring.leve : l,
       vagueria: isNaN(v) ? state.scoring.vagueria : v,
       positivo: isNaN(p) ? state.scoring.positivo : p
     });
@@ -1768,16 +1807,14 @@
 
   // ---------- Sheet (modal) ----------
   function openSheet(puesto, alumno){
-    state.sheet = { puesto: puesto, alumno: alumno, loggedThisOpen: [] };
     var members = membersForPuesto(state.scenario, state.concierto, puesto);
+    state.sheet = { puesto: puesto, alumno: alumno, members: members, loggedThisOpen: [] };
 
-    document.getElementById("sheetContext").textContent =
-      puestoName(state.scenario, puesto) + " · Concierto " + state.concierto +
-      (alumno !== null ? (" · " + studentLabel(state.scenario, alumno)) : " · sin alumno concreto");
+    document.getElementById("sheetContext").textContent = sheetContextText();
     renderLoggedThisOpen();
 
     var alumnoRow = document.getElementById("alumnoRow");
-    alumnoRow.innerHTML = '<button class="alumno-pick' + (alumno === null ? ' on' : '') + '" data-al="none">Sin alumno</button>' +
+    alumnoRow.innerHTML = '<button class="alumno-pick group-pick' + (alumno === null ? ' on' : '') + '" data-al="none">Grupo entero</button>' +
       members.map(function(idx){
         return '<button class="alumno-pick' + (idx === alumno ? ' on' : '') + '" data-al="' + idx + '">' + escapeHtml(studentLabel(state.scenario, idx)) + '</button>';
       }).join("");
@@ -1797,16 +1834,34 @@
         b.addEventListener("click", function(){
           var categoria = CAT[tipo][parseInt(b.dataset.cat,10)];
           var alumno = state.sheet.alumno;
-          var who = (alumno !== null ? studentLabel(state.scenario, alumno) : puestoName(state.scenario, state.sheet.puesto));
-          addIncident({
-            scenario: state.scenario,
-            concierto: state.concierto,
-            puesto: state.sheet.puesto,
-            alumno: alumno,
-            tipo: tipo,
-            categoria: categoria,
-            nota: document.getElementById("notaInput").value.trim()
-          }, who);
+          dictado.stop();
+          var nota = document.getElementById("notaInput").value.trim();
+          function rec(idx, grupo){
+            var r = {
+              scenario: state.scenario,
+              concierto: state.concierto,
+              puesto: state.sheet.puesto,
+              alumno: idx,
+              tipo: tipo,
+              categoria: categoria,
+              nota: nota
+            };
+            if (grupo) r.grupo = true;
+            return r;
+          }
+          var who;
+          if (alumno !== null){
+            who = studentLabel(state.scenario, alumno);
+            addIncident(rec(alumno, false), who);
+          } else {
+            // Grupo entero: una incidencia para cada alumno del puesto, para que cuente
+            // en el resumen y la puntuación de cada uno.
+            var members = state.sheet.members || [];
+            if (!members.length){ toast("No hay alumnos en este puesto en este concierto."); return; }
+            who = "Grupo entero (" + members.length + ")";
+            members.forEach(function(idx){ addIncident(rec(idx, true), studentLabel(state.scenario, idx), true); });
+            toast("Registrado para todo el grupo: " + members.map(function(idx){ return studentLabel(state.scenario, idx); }).join(", "));
+          }
           state.sheet.loggedThisOpen.unshift({ who: who, categoria: categoria, tipo: tipo });
           renderLoggedThisOpen();
           document.getElementById("notaInput").value = "";
@@ -1815,6 +1870,7 @@
       });
     }
     buildGroup("graveBtns","grave");
+    buildGroup("leveBtns","leve");
     buildGroup("vagueriaBtns","vagueria");
     buildGroup("positivoBtns","positivo");
 
@@ -1837,17 +1893,75 @@
     }).join(" ");
   }
 
+  function sheetContextText(){
+    var s = state.sheet;
+    return puestoName(state.scenario, s.puesto) + " · Concierto " + state.concierto +
+      (s.alumno !== null ? (" · " + studentLabel(state.scenario, s.alumno))
+                         : (" · grupo entero (" + (s.members ? s.members.length : 0) + " alumnos)"));
+  }
+
   function openSheetRefreshAlumno(){
-    document.getElementById("sheetContext").textContent =
-      puestoName(state.scenario, state.sheet.puesto) + " · Concierto " + state.concierto +
-      (state.sheet.alumno !== null ? (" · " + studentLabel(state.scenario, state.sheet.alumno)) : " · sin alumno concreto");
+    document.getElementById("sheetContext").textContent = sheetContextText();
     document.querySelectorAll(".alumno-pick").forEach(function(b){
       var v = b.dataset.al === "none" ? null : parseInt(b.dataset.al,10);
       b.classList.toggle("on", v === state.sheet.alumno);
     });
   }
 
-  function closeSheet(){ document.getElementById("sheetOverlay").hidden = true; }
+  // ---------- Dictado de la nota con el micrófono ----------
+  // Usa el reconocimiento de voz del navegador (Chrome, Safari...). Si no está
+  // disponible, el botón no aparece y se puede dictar con el micro del teclado del móvil.
+  var dictado = (function(){
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var btn = document.getElementById("micBtn");
+    var input = document.getElementById("notaInput");
+    var rec = null, active = false;
+    function setIdle(){
+      rec = null; active = false;
+      btn.classList.remove("rec");
+      btn.setAttribute("aria-label", "Dictar la nota"); btn.title = "Dictar la nota";
+    }
+    function stop(){
+      active = false;
+      if (rec){ try { rec.stop(); } catch (e){} }
+    }
+    if (!SR || !btn || !input) return { stop: function(){} };
+    btn.hidden = false;
+    btn.addEventListener("click", function(){
+      if (rec){ stop(); return; }
+      var base = input.value ? input.value.replace(/\s*$/, " ") : "";
+      try {
+        rec = new SR();
+        rec.lang = "es-ES";
+        rec.interimResults = true;
+        rec.continuous = false;
+        rec.onresult = function(ev){
+          if (!active) return;
+          var text = "";
+          for (var i = 0; i < ev.results.length; i++) text += ev.results[i][0].transcript;
+          input.value = base + text;
+        };
+        rec.onerror = function(ev){
+          if (ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+            toast("El navegador no deja usar el micrófono aquí. Puedes dictar con el micro del teclado del móvil.", 6000);
+          } else if (ev.error !== "aborted" && ev.error !== "no-speech"){
+            toast("No se pudo dictar (" + ev.error + "). Prueba con el micro del teclado del móvil.", 5000);
+          }
+        };
+        rec.onend = setIdle;
+        active = true;
+        rec.start();
+        btn.classList.add("rec");
+        btn.setAttribute("aria-label", "Parar el dictado"); btn.title = "Parar el dictado";
+      } catch (e){
+        setIdle();
+        toast("No se pudo activar el micrófono. Prueba con el micro del teclado del móvil.", 5000);
+      }
+    });
+    return { stop: stop };
+  })();
+
+  function closeSheet(){ dictado.stop(); document.getElementById("sheetOverlay").hidden = true; }
   document.getElementById("sheetClose").addEventListener("click", closeSheet);
   document.getElementById("sheetCancel").addEventListener("click", closeSheet);
   document.getElementById("sheetOverlay").addEventListener("click", function(e){
