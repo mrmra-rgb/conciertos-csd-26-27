@@ -27,6 +27,8 @@
     --caution-bg:#faf0d9;
     --minor:#c2570c;
     --minor-bg:#fdebdc;
+    --info:#3b5bab;
+    --info-bg:#e3e9f8;
     --good:#2f7a4d;
     --good-bg:#e5f3ea;
     --shadow: 0 1px 2px rgba(20,18,14,.06), 0 8px 24px -12px rgba(20,18,14,.18);
@@ -48,6 +50,8 @@
       --caution-bg:#352c17;
     --minor:#f08a4b;
     --minor-bg:#3a2417;
+    --info:#8fa8ee;
+    --info-bg:#1e2740;
       --good:#5fbf86;
       --good-bg:#1a3324;
       --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
@@ -69,6 +73,8 @@
     --caution-bg:#352c17;
     --minor:#f08a4b;
     --minor-bg:#3a2417;
+    --info:#8fa8ee;
+    --info-bg:#1e2740;
     --good:#5fbf86;
     --good-bg:#1a3324;
     --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
@@ -293,6 +299,26 @@
   .log-dot.leve{ background:var(--minor); }
   .mini-count.leve{ background:var(--minor-bg); color:var(--minor); }
   .logged-chip.leve{ background:var(--minor-bg); color:var(--minor); }
+  .count-chip.falta, .mini-count.falta, .logged-chip.falta{ background:var(--info-bg); color:var(--info); }
+  .log-dot.falta{ background:var(--info); }
+  .log-dot.falta.f-inj_todo{ background:var(--danger); }
+  .log-dot.falta.f-inj_parte{ background:var(--minor); }
+  .cat-btn.falta.f-inj_todo{ border-color:var(--danger); color:var(--danger); }
+  .cat-btn.falta.f-inj_parte{ border-color:var(--minor); color:var(--minor); }
+  .cat-btn.falta.f-just_todo, .cat-btn.falta.f-just_parte{ border-color:var(--info); color:var(--info); }
+  /* Alumnos con falta: rojo = injustificada todo el concierto, naranja = injustificada parte, azul = justificada */
+  .chip.fa-inj_todo{ background:var(--danger-bg); border-color:var(--danger); color:var(--danger); font-weight:700; }
+  .chip.fa-inj_parte{ background:var(--minor-bg); border-color:var(--minor); color:var(--minor); font-weight:700; }
+  .chip.fa-just{ background:var(--info-bg); border-color:var(--info); color:var(--info); }
+  table.summary tr.fa-inj_todo td{ background:var(--danger-bg); }
+  table.summary tr.fa-inj_parte td{ background:var(--minor-bg); }
+  table.summary tr.fa-just td{ background:var(--info-bg); }
+  .falta-tag{ display:inline-block; font-family:"IBM Plex Mono",monospace; font-size:11px; border-radius:99px; padding:1px 7px; margin:1px 2px; white-space:nowrap; }
+  .falta-tag.inj_todo{ background:var(--danger); color:#fff; }
+  .falta-tag.inj_parte{ background:var(--minor); color:#fff; }
+  .falta-tag.just_todo, .falta-tag.just_parte{ background:var(--info); color:#fff; }
+  .legend-faltas{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; font-size:12px; color:var(--muted); align-items:center; }
+  @media print{ table.summary tr td, .falta-tag{ -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
   .alumno-pick.group-pick{ font-weight:600; }
   .log-tag{ font-size:10.5px; font-family:"IBM Plex Mono",monospace; color:var(--muted); border:1px solid var(--line); border-radius:99px; padding:0 6px; }
   .nota-wrap{ position:relative; margin-top:14px; }
@@ -595,7 +621,7 @@
   </div>
 
   <div class="names-panel" id="scoringPanel" hidden>
-    <p>Puntos que suma o resta cada incidencia registrada. Se aplican con efecto retroactivo a todo lo ya marcado — si cambias un valor, el resumen se recalcula solo.</p>
+    <p>Puntos que suma o resta cada incidencia registrada. Se aplican con efecto retroactivo a todo lo ya marcado — si cambias un valor, el resumen se recalcula solo. Las faltas justificadas no restan.</p>
     <div class="scoring-row">
       <div class="field">
         <label for="scoreGrave">Fallo grave</label>
@@ -612,6 +638,14 @@
       <div class="field">
         <label for="scorePositivo">Destacado</label>
         <input type="number" id="scorePositivo" step="0.25">
+      </div>
+      <div class="field">
+        <label for="scoreFaltaInjParte">Falta injust. (parte)</label>
+        <input type="number" id="scoreFaltaInjParte" step="0.25">
+      </div>
+      <div class="field">
+        <label for="scoreFaltaInjTodo">Falta injust. (todo)</label>
+        <input type="number" id="scoreFaltaInjTodo" step="0.25">
       </div>
     </div>
     <div class="names-actions">
@@ -697,6 +731,9 @@
 
     <div class="group-label">Destacado positivo</div>
     <div class="btn-wrap" id="positivoBtns"></div>
+
+    <div class="group-label">Asistencia</div>
+    <div class="btn-wrap" id="faltaBtns"></div>
 
     <div class="nota-wrap">
       <textarea id="notaInput" placeholder="Nota opcional (ej. tardó 3 min en reaccionar al corte de señal) — escríbela o díctala antes de tocar la categoría"></textarea>
@@ -880,8 +917,12 @@
     grave: ["Abandonó el puesto","Saturación en entradas","Mal procedimiento de encendido/apagado","Tiempo de montaje y configuración excesivo","Desorden escenario","Fallo de coordinación con otro puesto","Riesgo de seguridad","Otro fallo grave"],
     leve: ["Routing","Patcheo","Fallo de configuración interna","Fallo procesado (EQ, dinámica, etc.)","Testear equipos","Otro fallo leve"],
     vagueria: ["Poca implicación","Desconectado / móvil","No sigue indicaciones","Problemas de convivencia","Otro"],
-    positivo: ["Iniciativa destacada","Resolvió bien un problema","Otro"]
+    positivo: ["Iniciativa destacada","Resolvió bien un problema","Otro"],
+    falta: ["Falta injustificada todo el concierto","Falta injustificada parte del concierto","Falta justificada todo el concierto","Falta justificada parte del concierto"]
   };
+  // Código de cada tipo de falta (mismo orden que CAT.falta). Solo las injustificadas restan puntos.
+  var FALTA_CODES = ["inj_todo","inj_parte","just_todo","just_parte"];
+  var FALTA_SHORT = { inj_todo: "Injust. todo", inj_parte: "Injust. parte", just_todo: "Just. todo", just_parte: "Just. parte" };
 
   // ---------- Generador de repartos (round-robin) para cualquier número de alumnos ----------
   var SPEEDS = [1, 3, 5, 7]; // coprimos con 8
@@ -1108,7 +1149,7 @@
     concierto: 1,
     tab: "vivo",
     names: {},               // { "25": ["nombre1","nombre2",...] }
-    scoring: { grave: -1, leve: -0.5, vagueria: -0.5, positivo: 1 },
+    scoring: { grave: -1, leve: -0.5, vagueria: -0.5, positivo: 1, faltaInjParte: -5, faltaInjTodo: -10 },
     confirmedIncidents: [],  // synced from db (or stays empty if db unavailable)
     pendingLocal: [],        // shown instantly on this device, before/without db confirmation
     incidents: [],           // merged view actually rendered (pendingLocal + confirmedIncidents)
@@ -1216,7 +1257,9 @@
             grave: typeof d.grave === "number" ? d.grave : state.scoring.grave,
             leve: typeof d.leve === "number" ? d.leve : state.scoring.leve,
             vagueria: typeof d.vagueria === "number" ? d.vagueria : state.scoring.vagueria,
-            positivo: typeof d.positivo === "number" ? d.positivo : state.scoring.positivo
+            positivo: typeof d.positivo === "number" ? d.positivo : state.scoring.positivo,
+            faltaInjParte: typeof d.faltaInjParte === "number" ? d.faltaInjParte : state.scoring.faltaInjParte,
+            faltaInjTodo: typeof d.faltaInjTodo === "number" ? d.faltaInjTodo : state.scoring.faltaInjTodo
           };
           syncScoringInputs();
           renderAll();
@@ -1308,7 +1351,8 @@
   }
 
   function scoreFor(c){
-    return c.grave * state.scoring.grave + (c.leve || 0) * state.scoring.leve + c.vagueria * state.scoring.vagueria + c.positivo * state.scoring.positivo;
+    return c.grave * state.scoring.grave + (c.leve || 0) * state.scoring.leve + c.vagueria * state.scoring.vagueria + c.positivo * state.scoring.positivo +
+      (c.inj_parte || 0) * state.scoring.faltaInjParte + (c.inj_todo || 0) * state.scoring.faltaInjTodo;
   }
 
   function fmtScore(n){
@@ -1383,9 +1427,26 @@
   }
 
   function countsFor(list){
-    var c = { grave:0, leve:0, vagueria:0, positivo:0 };
-    list.forEach(function(i){ if (c[i.tipo] !== undefined) c[i.tipo]++; });
+    var c = emptyCounts();
+    list.forEach(function(i){ countInto(c, i); });
     return c;
+  }
+
+  function emptyCounts(){
+    return { grave:0, leve:0, vagueria:0, positivo:0, falta:0, inj_todo:0, inj_parte:0, just_todo:0, just_parte:0 };
+  }
+
+  function countInto(c, i){
+    if (c[i.tipo] !== undefined) c[i.tipo]++;
+    if (i.tipo === "falta" && c[i.falta] !== undefined) c[i.falta]++;
+  }
+
+  // La falta "más grave" de un recuento: inj_todo > inj_parte > justificada.
+  function faltaLevel(c){
+    if (c.inj_todo) return "inj_todo";
+    if (c.inj_parte) return "inj_parte";
+    if (c.just_todo || c.just_parte) return "just";
+    return "";
   }
 
   function renderCounts(el, list){
@@ -1394,12 +1455,26 @@
       '<span class="count-chip grave">' + c.grave + ' graves</span>' +
       '<span class="count-chip leve">' + c.leve + ' leves</span>' +
       '<span class="count-chip vagueria">' + c.vagueria + ' actitud</span>' +
-      '<span class="count-chip positivo">' + c.positivo + ' destacados</span>';
+      '<span class="count-chip positivo">' + c.positivo + ' destacados</span>' +
+      '<span class="count-chip falta">' + c.falta + ' faltas</span>';
   }
 
-  function stationCardHtml(name, puesto, members, big){
+  function faltasConcierto(){
+    var map = {};
+    state.incidents.forEach(function(i){
+      if (i.tipo !== "falta" || i.scenario !== state.scenario || i.concierto !== state.concierto) return;
+      if (i.alumno === null || i.alumno === undefined) return;
+      if (!map[i.alumno]) map[i.alumno] = emptyCounts();
+      countInto(map[i.alumno], i);
+    });
+    return map;
+  }
+
+  function stationCardHtml(name, puesto, members, big, faltas){
+    faltas = faltas || {};
     var chipsHtml = members.map(function(idx){
-      return '<button class="chip" data-idx="' + idx + '" data-puesto="' + puesto + '">' + escapeHtml(studentLabel(state.scenario, idx)) + '</button>';
+      var lvl = faltas[idx] ? faltaLevel(faltas[idx]) : "";
+      return '<button class="chip' + (lvl ? ' fa-' + lvl : '') + '" data-idx="' + idx + '" data-puesto="' + puesto + '">' + escapeHtml(studentLabel(state.scenario, idx)) + '</button>';
     }).join("");
     return (
       '<div class="card">' +
@@ -1427,11 +1502,12 @@
     });
 
     var order = puestoRenderOrder(state.scenario, entries.length);
+    var faltasMap = faltasConcierto();
     var html = "";
     order.forEach(function(puesto){
       var entry = entries[puesto];
       if (!entry) return;
-      html += stationCardHtml(puestoName(state.scenario, entry.puesto), entry.puesto, entry.members, entry.big);
+      html += stationCardHtml(puestoName(state.scenario, entry.puesto), entry.puesto, entry.members, entry.big, faltasMap);
     });
     grid.innerHTML = html;
 
@@ -1462,7 +1538,7 @@
     var concLabel = opts.showConcierto ? (" · C" + item.concierto) : "";
     return (
       '<div class="log-item">' +
-        '<div class="log-dot ' + item.tipo + '"></div>' +
+        '<div class="log-dot ' + item.tipo + (item.tipo === "falta" && item.falta ? ' f-' + item.falta : '') + '"></div>' +
         '<div class="log-main">' +
           '<div class="log-top"><span class="log-time mono">' + fmtTime(item.tsMillis) + '</span>' +
           (opts.showWho === false ? '' : '<span class="log-who">' + escapeHtml(who) + '</span>') +
@@ -1500,7 +1576,8 @@
       (c.grave ? '<span class="mini-count grave">' + c.grave + ' graves</span>' : '') +
       (c.leve ? '<span class="mini-count leve">' + c.leve + ' leves</span>' : '') +
       (c.vagueria ? '<span class="mini-count vagueria">' + c.vagueria + ' actitud</span>' : '') +
-      (c.positivo ? '<span class="mini-count positivo">' + c.positivo + ' destacados</span>' : '');
+      (c.positivo ? '<span class="mini-count positivo">' + c.positivo + ' destacados</span>' : '') +
+      (c.falta ? '<span class="mini-count falta">' + c.falta + (c.falta === 1 ? ' falta' : ' faltas') + '</span>' : '');
     return (
       '<div class="log-group">' +
         '<div class="log-group-head"><span class="log-group-who">' + escapeHtml(g.who) + '</span>' + tally + '</div>' +
@@ -1529,9 +1606,9 @@
     var assignHist = getAssignment(state.scenario);
     var n = assignHist ? assignHist.length : 0;
     var per = {};
-    for (var idx=0; idx<n; idx++) per[idx] = { grave:0, leve:0, vagueria:0, positivo:0 };
+    for (var idx=0; idx<n; idx++) per[idx] = emptyCounts();
     filtered.forEach(function(i){
-      if (i.alumno !== null && i.alumno !== undefined && per[i.alumno]) per[i.alumno][i.tipo]++;
+      if (i.alumno !== null && i.alumno !== undefined && per[i.alumno]) countInto(per[i.alumno], i);
     });
 
     var rows = "";
@@ -1540,18 +1617,25 @@
       var flag = c.grave > 0 ? " flag" : "";
       var score = scoreFor(c);
       var scoreClass = score > 0 ? "score-pos" : (score < 0 ? "score-neg" : "score-zero");
-      rows += '<tr class="' + flag.trim() + '"><td>' + escapeHtml(studentLabel(state.scenario, j)) + '</td>' +
+      var lvl = faltaLevel(c);
+      var faltaTags = FALTA_CODES.filter(function(k){ return c[k]; }).map(function(k){
+        return '<span class="falta-tag ' + k + '">' + FALTA_SHORT[k] + (c[k] > 1 ? ' ×' + c[k] : '') + '</span>';
+      }).join("");
+      rows += '<tr class="' + (flag.trim() + (lvl ? ' fa-' + lvl : '')).trim() + '"><td>' + escapeHtml(studentLabel(state.scenario, j)) + '</td>' +
         '<td class="num grave-c">' + c.grave + '</td>' +
         '<td class="num">' + c.leve + '</td>' +
         '<td class="num">' + c.vagueria + '</td>' +
         '<td class="num">' + c.positivo + '</td>' +
+        '<td>' + (faltaTags || '<span style="color:var(--muted)">—</span>') + '</td>' +
         '<td class="num ' + scoreClass + '">' + fmtScore(score) + '</td></tr>';
     }
     document.getElementById("scoringCaption").textContent =
       "Fallo grave " + fmtScore(state.scoring.grave) + " · Fallo leve " + fmtScore(state.scoring.leve) + " · Actitud " + fmtScore(state.scoring.vagueria) +
-      " · Destacado " + fmtScore(state.scoring.positivo) + " por incidencia — ajústalo en \"Puntuación\".";
+      " · Destacado " + fmtScore(state.scoring.positivo) + " · Falta injust. parte " + fmtScore(state.scoring.faltaInjParte) +
+      " · Falta injust. todo " + fmtScore(state.scoring.faltaInjTodo) + " — ajústalo en \"Puntuación\". " +
+      "Filas: rojo = falta injustificada todo el concierto · naranja = injustificada parte · azul = justificada.";
     document.getElementById("summaryTable").innerHTML =
-      '<thead><tr><th>Alumno</th><th>Graves</th><th>Leves</th><th>Actitud</th><th>Destacados</th><th>Puntos</th></tr></thead><tbody>' + rows + '</tbody>';
+      '<thead><tr><th>Alumno</th><th>Graves</th><th>Leves</th><th>Actitud</th><th>Destacados</th><th>Faltas</th><th>Puntos</th></tr></thead><tbody>' + rows + '</tbody>';
 
     var histLog = document.getElementById("histLog");
     if (!filtered.length){ histLog.innerHTML = '<div class="log-empty">No hay incidencias para este filtro.</div>'; return; }
@@ -1691,6 +1775,8 @@
     document.getElementById("scoreLeve").value = state.scoring.leve;
     document.getElementById("scoreVagueria").value = state.scoring.vagueria;
     document.getElementById("scorePositivo").value = state.scoring.positivo;
+    document.getElementById("scoreFaltaInjParte").value = state.scoring.faltaInjParte;
+    document.getElementById("scoreFaltaInjTodo").value = state.scoring.faltaInjTodo;
   }
   document.getElementById("scoringToggle").addEventListener("click", function(){
     var panel = document.getElementById("scoringPanel");
@@ -1705,11 +1791,15 @@
     var l = parseFloat(document.getElementById("scoreLeve").value);
     var v = parseFloat(document.getElementById("scoreVagueria").value);
     var p = parseFloat(document.getElementById("scorePositivo").value);
+    var fp = parseFloat(document.getElementById("scoreFaltaInjParte").value);
+    var ft = parseFloat(document.getElementById("scoreFaltaInjTodo").value);
     saveScoring({
       grave: isNaN(g) ? state.scoring.grave : g,
       leve: isNaN(l) ? state.scoring.leve : l,
       vagueria: isNaN(v) ? state.scoring.vagueria : v,
-      positivo: isNaN(p) ? state.scoring.positivo : p
+      positivo: isNaN(p) ? state.scoring.positivo : p,
+      faltaInjParte: isNaN(fp) ? state.scoring.faltaInjParte : fp,
+      faltaInjTodo: isNaN(ft) ? state.scoring.faltaInjTodo : ft
     });
     document.getElementById("scoringPanel").hidden = true;
   });
@@ -1828,13 +1918,18 @@
     function buildGroup(containerId, tipo){
       var el = document.getElementById(containerId);
       el.innerHTML = CAT[tipo].map(function(label, i){
-        return '<button class="cat-btn ' + tipo + '" data-tipo="' + tipo + '" data-cat="' + i + '">' + label + '</button>';
+        var extra = tipo === "falta" ? ' f-' + FALTA_CODES[i] : '';
+        return '<button class="cat-btn ' + tipo + extra + '" data-tipo="' + tipo + '" data-cat="' + i + '">' + label + '</button>';
       }).join("");
       el.querySelectorAll(".cat-btn").forEach(function(b){
         b.addEventListener("click", function(){
           var categoria = CAT[tipo][parseInt(b.dataset.cat,10)];
           var alumno = state.sheet.alumno;
           dictado.stop();
+          if (tipo === "falta" && state.sheet.alumno === null){
+            toast("Las faltas se apuntan a cada alumno: elige arriba su nombre.", 4000);
+            return;
+          }
           var nota = document.getElementById("notaInput").value.trim();
           function rec(idx, grupo){
             var r = {
@@ -1847,6 +1942,7 @@
               nota: nota
             };
             if (grupo) r.grupo = true;
+            if (tipo === "falta") r.falta = FALTA_CODES[parseInt(b.dataset.cat,10)];
             return r;
           }
           var who;
@@ -1873,6 +1969,7 @@
     buildGroup("leveBtns","leve");
     buildGroup("vagueriaBtns","vagueria");
     buildGroup("positivoBtns","positivo");
+    buildGroup("faltaBtns","falta");
 
     document.getElementById("notaInput").value = "";
     document.getElementById("sheetOverlay").hidden = false;
