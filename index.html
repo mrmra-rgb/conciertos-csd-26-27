@@ -320,6 +320,9 @@
   .legend-faltas{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; font-size:12px; color:var(--muted); align-items:center; }
   @media print{ table.summary tr td, .falta-tag{ -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
   .alumno-pick.group-pick{ font-weight:600; }
+  .log-view-toggle{ display:flex; gap:4px; background:var(--surface-2); padding:3px; border-radius:10px; width:max-content; margin:0 0 8px; }
+  .lv-btn{ border:none; background:transparent; color:var(--muted); font-weight:600; font-size:12.5px; padding:6px 12px; border-radius:7px; cursor:pointer; font-family:inherit; }
+  .lv-btn.on{ background:var(--surface); color:var(--text); box-shadow:var(--shadow); }
   .log-tag{ font-size:10.5px; font-family:"IBM Plex Mono",monospace; color:var(--muted); border:1px solid var(--line); border-radius:99px; padding:0 6px; }
   .nota-wrap{ position:relative; margin-top:14px; }
   .nota-wrap textarea{ margin-top:0; padding-right:54px; }
@@ -678,6 +681,10 @@
     <div class="section-head">
       <h2>Registro de este concierto</h2>
       <div class="counts" id="vivoCounts"></div>
+    </div>
+    <div class="log-view-toggle" role="group" aria-label="Orden del registro">
+      <button type="button" class="lv-btn" data-view="hora">Últimos primero</button>
+      <button type="button" class="lv-btn" data-view="alumno">Por alumno</button>
     </div>
     <div class="log-list" id="vivoLog"></div>
   </div>
@@ -1591,12 +1598,35 @@
     renderCounts(document.getElementById("vivoCounts"), list);
     var el = document.getElementById("vivoLog");
     if (!list.length){ el.innerHTML = '<div class="log-empty">Sin incidencias registradas todavía en este concierto.</div>'; return; }
-    var groups = groupByAlumno(list);
-    el.innerHTML = groups.map(function(g){ return groupHtml(g); }).join("");
+    if (vivoView === "alumno"){
+      var groups = groupByAlumno(list);
+      el.innerHTML = groups.map(function(g){ return groupHtml(g); }).join("");
+    } else {
+      // Lo último registrado arriba, con el nombre del alumno en cada línea, para
+      // localizar y borrar enseguida algo marcado por error.
+      el.innerHTML = list.slice().sort(function(a, b){ return (b.tsMillis || 0) - (a.tsMillis || 0); })
+        .map(function(i){ return logItemHtml(i); }).join("");
+    }
     el.querySelectorAll("[data-del]").forEach(function(b){
       b.addEventListener("click", function(){ deleteIncident(b.dataset.del); });
     });
   }
+
+  // Orden del registro del concierto: "hora" (últimos primero) o "alumno". Se recuerda en este dispositivo.
+  var vivoView = "hora";
+  try { if (localStorage.getItem("csd_vivo_view") === "alumno") vivoView = "alumno"; } catch (e){}
+  function syncVivoViewButtons(){
+    document.querySelectorAll(".lv-btn").forEach(function(b){ b.classList.toggle("on", b.dataset.view === vivoView); });
+  }
+  document.querySelectorAll(".lv-btn").forEach(function(b){
+    b.addEventListener("click", function(){
+      vivoView = b.dataset.view;
+      try { localStorage.setItem("csd_vivo_view", vivoView); } catch (e){}
+      syncVivoViewButtons();
+      renderVivoLog();
+    });
+  });
+  syncVivoViewButtons();
 
   function renderHistorial(){
     var histSel = document.getElementById("histConcierto").value || "all";
